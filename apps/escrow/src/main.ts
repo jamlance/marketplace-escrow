@@ -108,9 +108,19 @@ async function renderOverview(host: HTMLElement) {
   }
   const s = data.stats;
   host.append(
+    card({
+      title: "How holds work",
+      body: h(
+        "p",
+        { class: "bv-muted" },
+        "This tracks a hold/release status on orders you've already been paid for — it doesn't custody or move money. “Mark released” and “Mark refunded” update your workflow here only; the funds already moved through your normal Inkress checkout, and any real refund must be issued from the Inkress order itself.",
+      ),
+    }),
+  );
+  host.append(
     statRow([
       { k: "On hold", v: fmtInt(s.held), icon: "clock" },
-      { k: "Held value", v: fmtMoney(Number(s.held_amount), currency), icon: "wallet", tone: "accent" },
+      { k: "Value on hold", v: fmtMoney(Number(s.held_amount), currency), icon: "wallet", tone: "accent" },
       { k: "Due to release", v: fmtInt(s.due), icon: "alert", tone: Number(s.due) > 0 ? "bad" : undefined },
       { k: "Released · 30d", v: fmtMoney(Number(s.released_30d), currency), icon: "check", tone: "ok" },
     ]),
@@ -118,30 +128,30 @@ async function renderOverview(host: HTMLElement) {
 
   host.append(
     card({
-      title: "Place orders on hold",
+      title: "Track holds on paid orders",
       action: h("button", { class: "primary", onClick: () => doSync(host) }, "Import paid orders"),
       body: h(
         "p",
         { class: "bv-muted" },
         data.config.auto_hold
-          ? `New paid orders are held for ${data.config.hold_days} day${data.config.hold_days === 1 ? "" : "s"}, then can be released. Run this to bring in recent paid orders.`
-          : "Auto-hold is off — turn it on in Settings to start holding paid orders.",
+          ? `New paid orders are flagged on hold for ${data.config.hold_days} day${data.config.hold_days === 1 ? "" : "s"}, then can be marked released. Run this to bring in recent paid orders.`
+          : "Auto-hold is off — turn it on in Settings to start tracking holds.",
       ),
     }),
   );
 
   host.append(
     card({
-      title: "Release due",
+      title: "Hold window elapsed",
       action:
         Number(s.due) > 0
-          ? h("button", { class: "primary", onClick: () => doReleaseDue(host) }, `Release ${s.due} due now`)
+          ? h("button", { class: "primary", onClick: () => doReleaseDue(host) }, `Mark ${s.due} released`)
           : h("span", { class: "bv-muted" }, "Nothing due"),
       body: h(
         "p",
         { class: "bv-muted" },
         Number(s.due) > 0
-          ? `${s.due} hold${Number(s.due) === 1 ? " has" : "s have"} passed the hold window and can be released to you.`
+          ? `${s.due} hold${Number(s.due) === 1 ? " has" : "s have"} passed the hold window and can be marked released.`
           : "Holds appear here once their hold window elapses.",
       ),
     }),
@@ -161,7 +171,7 @@ async function renderOverview(host: HTMLElement) {
             ],
             rows: data.recent,
           })
-        : emptyState({ icon: "inbox", title: "No activity yet", text: "Import paid orders to start holding funds." }),
+        : emptyState({ icon: "inbox", title: "No activity yet", text: "Import paid orders to start tracking holds." }),
     }),
   );
 }
@@ -177,7 +187,7 @@ async function doSync(host: HTMLElement) {
 async function doReleaseDue(host: HTMLElement) {
   const r = await bvApi<{ released: number }>("/api/holds/release-due", { method: "POST" }).catch(() => null);
   if (!r) return flash("Release failed", "error");
-  flash(r.released ? `Released ${r.released} hold${r.released === 1 ? "" : "s"}.` : "Nothing was due.", r.released ? "success" : "info");
+  flash(r.released ? `Marked ${r.released} hold${r.released === 1 ? "" : "s"} released.` : "Nothing was due.", r.released ? "success" : "info");
   renderOverview(host);
 }
 
@@ -290,8 +300,8 @@ function openHold(hd: Hold, host: HTMLElement) {
 
   const actions: any[] = [{ label: "Close" }];
   if (hd.state === "held" || hd.state === "disputed") {
-    actions.push(act("refund", "Refund", false, true));
-    actions.push(act("release", "Release", true));
+    actions.push(act("refund", "Mark refunded", false, true));
+    actions.push(act("release", "Mark released", true));
   }
   if (hd.state === "held") actions.push(act("dispute", "Dispute"));
 

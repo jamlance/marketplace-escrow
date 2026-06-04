@@ -212,6 +212,10 @@ input, select, textarea {
   border-radius: var(--r-sm); padding: 9px 11px; height: 38px;
   transition: border-color 0.12s var(--ease), box-shadow 0.12s var(--ease);
 }
+input[type="checkbox"], input[type="radio"] {
+  width: auto; height: auto; padding: 0; flex: 0 0 auto;
+  inline-size: 16px; block-size: 16px; accent-color: var(--accent); cursor: pointer;
+}
 textarea { height: auto; min-height: 76px; resize: vertical; }
 input::placeholder, textarea::placeholder { color: var(--ink-faint); }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 18%, transparent); }
